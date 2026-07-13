@@ -59,3 +59,40 @@ async def generate_single_thumbnail(thumbnail_id:str, prompt:str, headshot_url:s
             thumb.error_message = str(e)[:500]
             session.add(thumb)
             session.commit()
+
+async def process_job(jon_id:str):
+    #make job as processing
+    #find all thumbnails for the job
+    #start one worker for each thumbnail
+    #wait for all the workers to finish
+    #mark job as completed/failed
+    with Session(engine) as session:
+        job = session.get(Job, job_id)
+        job.status = "processing"
+        prompt = job.prompt
+        headshot_url = job.headshot_url
+        session.add(job)
+        session.commit()
+
+        thumbnails = session.exec(
+            select(Thumbnail).where(Thumbnail.job_id == job_id)
+        ).all()
+        thumbnail_ids = [t.id for t in thumbnails]
+
+        tasks = [
+            generate_single_thumbnail(tid, prompt,headshot_url)
+            for tid in thumbnail_ids
+        ]
+        
+        await asyncio.gather(*tasks, return_exceptions= True)
+
+        with Session(engine) as session:
+            thumbnails = session.exec(select(Thumbnail).where(Thumbnail.job_id == job_id)).all()
+            all_failed = all(t.status == "failed" for t in thumbnails)
+            job = session.get(Job, job_id)
+            if job is None:
+                raise ValueError(f"Job {job_id} not found")
+
+            job.status = "failed" if all_failed else "completed"
+            session.add(job)
+            session.commit()
