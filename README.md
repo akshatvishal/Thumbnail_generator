@@ -1,196 +1,204 @@
 # Thumbnail Generator
 
-A powerful web application that automatically generates professional thumbnails from headshot images and text prompts using AI and advanced image processing.
+A Python-based service that generates AI-designed thumbnails from headshots and prompt text, uploads them to ImageKit, and tracks generation status with a job queue.
 
 ## Features
 
-- 🎨 **AI-Powered Thumbnail Generation** - Uses OpenAI API to generate thumbnail designs based on text prompts
-- 📸 **Headshot Integration** - Process headshots and convert them into styled thumbnails
-- 🎯 **Batch Processing** - Generate up to 3 thumbnail variations per job
-- ☁️ **Cloud Storage** - ImageKit integration for reliable image hosting and delivery
-- 🗄️ **Job Management** - Track thumbnail generation jobs with status updates
-- 🔒 **Robust Error Handling** - Built-in error tracking and reporting
+- 🎨 AI-driven thumbnail generation via OpenAI
+- 📸 Headshot upload support for thumbnail personalization
+- 🧩 Multiple style variants (up to 3 thumbnails per job)
+- ☁️ Image uploads and delivery through ImageKit
+- 🗄️ Job and thumbnail status tracking with SQLite
+- 🔁 Streaming updates for job progress
 
 ## Tech Stack
 
 ### Backend
 
-- **Framework**: FastAPI - Modern, fast Python web framework
-- **ORM**: SQLModel - SQL toolkit with Pydantic models
-- **Database**: SQLite - Lightweight, file-based database
-- **API Integration**:
-  - OpenAI API - For AI-powered thumbnail generation
-  - ImageKit API - For image storage and processing
-- **Server**: Uvicorn - ASGI server
+- **Framework**: FastAPI
+- **Database**: SQLite through SQLModel
+- **AI**: OpenAI image generation
+- **Storage**: ImageKit
+- **Server**: Uvicorn
 
 ### Frontend
 
-- (In development)
+- Placeholder folder exists; frontend is still in development
 
 ## Prerequisites
 
-- Python 3.8 or higher
-- pip (Python package manager)
-- API Keys:
-  - OpenAI API Key
-  - ImageKit API credentials (Private Key, Public Key, URL Endpoint)
+- Python 3.8+
+- pip
+- OpenAI API Key
+- ImageKit credentials
 
 ## Installation
 
-### 1. Clone the Repository
+1. Clone the repository
 
 ```bash
-cd c:\My projects\Thumnailgenerator
+cd "c:\My projects\Thumnailgenerator"
 ```
 
-### 2. Create a Virtual Environment
+2. Create and activate a virtual environment
 
 ```bash
-# Windows
 python -m venv venv
 venv\Scripts\activate
-
-# macOS/Linux
-python3 -m venv venv
-source venv/bin/activate
 ```
 
-### 3. Install Dependencies
+3. Install backend dependencies
 
 ```bash
 cd backend
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+4. Create a `.env` file inside `backend/`
 
-Create a `.env` file in the backend directory with:
-
-```
+```env
 OPENAI_API_KEY=your_openai_api_key_here
 IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
 IMAGEKIT_PUBLIC_KEY=your_imagekit_public_key
 IMAGEKIT_URL_ENDPOINT=your_imagekit_url_endpoint
 ```
 
-## Usage
-
-### Running the Server
+## Running the API
 
 ```bash
 cd backend
 uvicorn main:app --reload
 ```
 
-The API will be available at `http://localhost:8000`
+The API runs by default at `http://127.0.0.1:8000`.
 
-### API Endpoints
+## API Endpoints
 
-#### Create a Thumbnail Job
+All backend routes are served under the `/api` prefix.
+
+### Upload a Headshot
 
 ```bash
-POST /jobs
+POST /api/upload_headshot
+Content-Type: multipart/form-data
+
+file: <image file>
+```
+
+**Response**
+
+```json
+{
+  "url": "https://..."
+}
+```
+
+### Create a Thumbnail Job
+
+```bash
+POST /api/jobs
 Content-Type: application/json
 
 {
-  "prompt": "Professional headshot with blue background",
-  "num_thumbnail": 2,
+  "prompt": "Professional headshot with studio lighting",
+  "num_thumbnails": 2,
   "headshot_url": "https://example.com/headshot.jpg"
 }
 ```
 
-**Response:**
+**Notes**
+
+- `num_thumbnails` must be between `1` and `3`
+
+**Response**
 
 ```json
 {
-  "id": "unique-job-id",
-  "prompt": "Professional headshot with blue background",
-  "num_thumbnail": 2,
-  "headshot_url": "https://example.com/headshot.jpg",
-  "status": "pending",
-  "created_at": "2024-01-15T10:30:00Z",
-  "thumbnail": []
+  "job_id": 1
 }
 ```
 
-#### Get Job Status
+### Get Job Status
 
 ```bash
-GET /jobs/{job_id}
+GET /api/jobs/{job_id}
 ```
 
-#### List All Jobs
+**Response**
+
+```json
+{
+  "id": 1,
+  "prompt": "Professional headshot with studio lighting",
+  "num_thumbnails": 2,
+  "headshot_url": "https://example.com/headshot.jpg",
+  "status": "processing",
+  "thumbnails": [
+    {
+      "id": 1,
+      "style_name": "bold_dramatic",
+      "status": "uploaded",
+      "imagekit_url": "https://...",
+      "variants": {
+        "thumbnail": "https://..."
+      }
+    }
+  ]
+}
+```
+
+### Stream Job Events
 
 ```bash
-GET /jobs
+GET /api/jobs/{job_id}/stream
 ```
+
+This endpoint returns server-sent events for live thumbnail generation progress.
 
 ## Project Structure
 
 ```
 Thumnailgenerator/
 ├── backend/
-│   ├── main.py              # FastAPI application entry point
-│   ├── models.py            # SQLModel database models
-│   ├── config.py            # Configuration and environment variables
-│   ├── requirements.txt      # Python dependencies
-│   └── thumbnailbuilder.db  # SQLite database (generated)
-├── frontend/                # Frontend application (in development)
-└── README.md               # This file
+│   ├── config.py
+│   ├── database.py
+│   ├── main.py
+│   ├── models.py
+│   ├── requirements.txt
+│   ├── routes.py
+│   ├── services/
+│   │   ├── generator.py
+│   │   ├── imagekit_service.py
+│   │   └── openai_service.py
+│   └── thumbnailbuilder.db        # generated after first run
+├── frontend/
+│   └── feif.txt                  # placeholder
+└── README.md
 ```
 
-### Models
+## Notes
 
-#### Job
-
-Represents a thumbnail generation request
-
-- `id`: Unique job identifier
-- `prompt`: Text description for thumbnail style
-- `num_thumbnail`: Number of thumbnail variations (1-3)
-- `headshot_url`: URL of the source headshot image
-- `status`: Current job status (pending, processing, completed, failed)
-- `created_at`: Job creation timestamp
-- `thumbnail`: Related thumbnail records
-
-#### Thumbnail
-
-Represents a generated thumbnail from a job
-
-- `id`: Unique thumbnail identifier
-- `job_id`: Reference to parent job
-- `style_name`: Name/description of the thumbnail style
-- `status`: Thumbnail status (pending, completed, failed)
-- `error_message`: Error details if generation failed
-- `created_at`: Creation timestamp
-
-## API Documentation
-
-Once the server is running, visit:
-
-- **Swagger UI**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
+- The SQLite database file is created automatically when the app starts.
+- The backend currently handles API and image generation workflows; frontend work is not yet implemented.
 
 ## Development
 
-### Database Operations
-
-The SQLite database is automatically created on first run at `thumbnailbuilder.db`
-
-### Adding New Dependencies
+### Add dependencies
 
 ```bash
-pip install package-name
+pip install <package>
 pip freeze > requirements.txt
 ```
 
-## Future Enhancements
+### Useful local docs
 
-- [ ] Frontend UI for job submission and tracking
-- [ ] Webhook support for job completion notifications
-- [ ] Advanced image filtering and effects
-- [ ] Batch API endpoints
-- [ ] Authentication and authorization
-- [ ] Rate limiting
-- [ ] Caching layer for frequently generated thumbnails
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
 
+## Future Improvements
+
+- User-facing frontend for job submission and results
+- Authentication and API security
+- More thumbnail styling options
+- Better error handling and retry logic
+- Batch job submission and admin dashboard

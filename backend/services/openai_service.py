@@ -1,5 +1,5 @@
 import base64
-import openai import AsyncOpenAI
+from openai import AsyncOpenAI
 
 from config import OPENAI_API_KEY
 
